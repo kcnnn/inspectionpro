@@ -1,0 +1,238 @@
+// This is your Prisma schema file,
+// learn more about it in the docs: https://pris.ly/d/prisma-schema
+
+generator client {
+  provider = "prisma-client-js"
+}
+
+datasource db {
+  provider = "postgresql"
+  url      = env("DATABASE_URL")
+}
+
+enum UserRole {
+  adjuster
+  admin
+}
+
+enum ClaimStatus {
+  draft
+  in_progress
+  complete
+}
+
+enum PhotoStep {
+  ELEVATION
+  ROOF_EDGE
+  GUTTER
+  RIDGE_SHINGLE
+  ROOF_OVERVIEW
+  ACCESSORY
+  TEST_SQUARE
+}
+
+enum UnderlaymentType {
+  felt
+  double_felt
+  synthetic
+}
+
+enum AccessoryType {
+  ridge_vent
+  metal_box_vent
+  rain_cap
+  pipe_jack
+  chimney_cricket
+  exhaust_vent
+  other
+}
+
+enum SlopeOrientation {
+  N
+  S
+  E
+  W
+  NE
+  NW
+  SE
+  SW
+}
+
+model Organization {
+  id        String   @id @default(cuid())
+  name      String
+  createdAt DateTime @default(now())
+
+  users User[]
+  claims Claim[]
+
+  @@map("organizations")
+}
+
+model User {
+  id        String   @id @default(cuid())
+  orgId     String
+  email     String   @unique
+  role      UserRole @default(adjuster)
+  createdAt DateTime @default(now())
+
+  organization Organization @relation(fields: [orgId], references: [id], onDelete: Cascade)
+  claims       Claim[]
+
+  @@map("users")
+}
+
+model Claim {
+  id              String      @id @default(cuid())
+  orgId           String
+  adjusterId      String
+  policyHolderName String
+  address         String
+  city            String
+  state           String
+  zip             String
+  claimNumber     String
+  lossDate        DateTime
+  status          ClaimStatus @default(draft)
+  roofTotaled     Boolean     @default(false)
+  notes           String?
+  createdAt       DateTime    @default(now())
+  updatedAt       DateTime    @updatedAt
+
+  organization Organization @relation(fields: [orgId], references: [id], onDelete: Cascade)
+  adjuster    User         @relation(fields: [adjusterId], references: [id], onDelete: Cascade)
+  
+  photos           Photo[]
+  elevationSet     ElevationSet?
+  roofEdge         RoofEdge?
+  gutterMeasure    GutterMeasure?
+  roofOverviewSet  RoofOverviewSet?
+  accessories      RoofAccessory[]
+  slopes           RoofSlope[]
+  testSquares      TestSquare[]
+  reports          Report[]
+
+  @@map("claims")
+}
+
+model Photo {
+  id        String    @id @default(cuid())
+  claimId   String
+  step      PhotoStep
+  subtype   String
+  storageKey String
+  url       String
+  width     Int
+  height    Int
+  exif      Json?
+  passedQa  Boolean   @default(false)
+  qaNotes   String?
+  createdAt DateTime  @default(now())
+
+  claim Claim @relation(fields: [claimId], references: [id], onDelete: Cascade)
+
+  @@map("photos")
+}
+
+model ElevationSet {
+  id           String  @id @default(cuid())
+  claimId      String  @unique
+  frontPhotoId String?
+  rightPhotoId String?
+  backPhotoId  String?
+  leftPhotoId  String?
+
+  claim Claim @relation(fields: [claimId], references: [id], onDelete: Cascade)
+
+  @@map("elevation_sets")
+}
+
+model RoofEdge {
+  id              String           @id @default(cuid())
+  claimId         String           @unique
+  underlayment    UnderlaymentType
+  iceWaterShield  Boolean
+  dripEdgePainted Boolean
+  photoId         String?
+
+  claim Claim @relation(fields: [claimId], references: [id], onDelete: Cascade)
+
+  @@map("roof_edges")
+}
+
+model GutterMeasure {
+  id           String  @id @default(cuid())
+  claimId      String  @unique
+  widthInches  Decimal @db.Decimal(5, 2)
+  depthInches  Decimal @db.Decimal(5, 2)
+  photoId      String?
+  tapeVisible  Boolean @default(false)
+
+  claim Claim @relation(fields: [claimId], references: [id], onDelete: Cascade)
+
+  @@map("gutter_measures")
+}
+
+model RoofOverviewSet {
+  id      String @id @default(cuid())
+  claimId String @unique
+
+  claim Claim @relation(fields: [claimId], references: [id], onDelete: Cascade)
+
+  @@map("roof_overview_sets")
+}
+
+model RoofAccessory {
+  id        String        @id @default(cuid())
+  claimId   String
+  type      AccessoryType
+  painted   Boolean
+  count     Int           @default(1)
+  photoId   String?
+  notes     String?
+
+  claim Claim @relation(fields: [claimId], references: [id], onDelete: Cascade)
+
+  @@map("roof_accessories")
+}
+
+model RoofSlope {
+  id         String           @id @default(cuid())
+  claimId    String
+  orientation SlopeOrientation
+  pitch      String?
+  notes      String?
+
+  claim       Claim        @relation(fields: [claimId], references: [id], onDelete: Cascade)
+  testSquares TestSquare[]
+
+  @@map("roof_slopes")
+}
+
+model TestSquare {
+  id              String  @id @default(cuid())
+  claimId         String
+  slopeId         String
+  areaSqft        Int     @default(100)
+  hailImpacts     Int
+  photoId         String?
+  passedThreshold Boolean @default(false)
+  notes           String?
+
+  claim Claim      @relation(fields: [claimId], references: [id], onDelete: Cascade)
+  slope RoofSlope  @relation(fields: [slopeId], references: [id], onDelete: Cascade)
+
+  @@map("test_squares")
+}
+
+model Report {
+  id             String   @id @default(cuid())
+  claimId        String
+  pdfStorageKey  String
+  url            String
+  createdAt      DateTime @default(now())
+
+  claim Claim @relation(fields: [claimId], references: [id], onDelete: Cascade)
+
+  @@map("reports")
+}
