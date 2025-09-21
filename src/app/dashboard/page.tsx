@@ -2,7 +2,7 @@
 
 import { useState, useEffect } from 'react'
 import { useRouter } from 'next/navigation'
-import { supabase } from '@/lib/supabase'
+import { prisma } from '@/lib/prisma'
 import { Button } from '@/components/ui/button'
 import { Input } from '@/components/ui/input'
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from '@/components/ui/card'
@@ -25,32 +25,15 @@ export default function DashboardPage() {
   const [claims, setClaims] = useState<Claim[]>([])
   const [searchTerm, setSearchTerm] = useState('')
   const [isLoading, setIsLoading] = useState(true)
-  const [user, setUser] = useState<any>(null)
   const router = useRouter()
 
   useEffect(() => {
-    const getUser = async () => {
-      const { data: { user } } = await supabase.auth.getUser()
-      setUser(user)
-    }
-    getUser()
-  }, [])
-
-  useEffect(() => {
     const fetchClaims = async () => {
-      if (!user) return
-
       try {
-        const { data, error } = await supabase
-          .from('claims')
-          .select('*')
-          .eq('adjusterId', user.id)
-          .order('createdAt', { ascending: false })
-
-        if (error) {
-          console.error('Error fetching claims:', error)
-        } else {
-          setClaims(data || [])
+        const response = await fetch('/api/claims')
+        if (response.ok) {
+          const data = await response.json()
+          setClaims(data)
         }
       } catch (err) {
         console.error('Error:', err)
@@ -60,7 +43,7 @@ export default function DashboardPage() {
     }
 
     fetchClaims()
-  }, [user])
+  }, [])
 
   const filteredClaims = claims.filter(claim =>
     claim.policyHolderName.toLowerCase().includes(searchTerm.toLowerCase()) ||
@@ -89,10 +72,7 @@ export default function DashboardPage() {
     })
   }
 
-  const handleSignOut = async () => {
-    await supabase.auth.signOut()
-    router.push('/sign-in')
-  }
+  // No authentication needed
 
   if (isLoading) {
     return (
@@ -120,7 +100,7 @@ export default function DashboardPage() {
           <div className="flex justify-between items-center py-6">
             <div>
               <h1 className="text-3xl font-bold text-gray-900">Inspection Pro</h1>
-              <p className="text-sm text-gray-600">Welcome back, {user?.email}</p>
+              <p className="text-sm text-gray-600">Professional hail damage inspection app</p>
             </div>
             <div className="flex items-center space-x-4">
               <Button
@@ -129,12 +109,6 @@ export default function DashboardPage() {
               >
                 <Plus className="h-4 w-4 mr-2" />
                 New Claim
-              </Button>
-              <Button
-                variant="outline"
-                onClick={handleSignOut}
-              >
-                Sign Out
               </Button>
             </div>
           </div>

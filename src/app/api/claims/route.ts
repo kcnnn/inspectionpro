@@ -1,19 +1,20 @@
 import { NextRequest, NextResponse } from 'next/server'
 import { prisma } from '@/lib/prisma'
 import { createClaimSchema } from '@/lib/validations'
-import { supabase } from '@/lib/supabase'
 
 export async function GET(request: NextRequest) {
   try {
-    const { searchParams } = new URL(request.url)
-    const adjusterId = searchParams.get('adjusterId')
-    
-    if (!adjusterId) {
-      return NextResponse.json({ error: 'Adjuster ID required' }, { status: 400 })
+    // Get demo user ID
+    const demoUser = await prisma.user.findUnique({
+      where: { email: 'demo@inspectionpro.com' }
+    })
+
+    if (!demoUser) {
+      return NextResponse.json({ error: 'Demo user not found' }, { status: 404 })
     }
 
     const claims = await prisma.claim.findMany({
-      where: { adjusterId },
+      where: { adjusterId: demoUser.id },
       orderBy: { createdAt: 'desc' },
       include: {
         photos: true,
@@ -33,23 +34,19 @@ export async function POST(request: NextRequest) {
     const body = await request.json()
     const validatedData = createClaimSchema.parse(body)
 
-    // Get user from Supabase
-    const authHeader = request.headers.get('authorization')
-    if (!authHeader) {
-      return NextResponse.json({ error: 'Unauthorized' }, { status: 401 })
-    }
+    // Get demo user
+    const demoUser = await prisma.user.findUnique({
+      where: { email: 'demo@inspectionpro.com' }
+    })
 
-    const token = authHeader.replace('Bearer ', '')
-    const { data: { user }, error: authError } = await supabase.auth.getUser(token)
-    
-    if (authError || !user) {
-      return NextResponse.json({ error: 'Unauthorized' }, { status: 401 })
+    if (!demoUser) {
+      return NextResponse.json({ error: 'Demo user not found' }, { status: 404 })
     }
 
     const claim = await prisma.claim.create({
       data: {
-        adjusterId: user.id,
-        orgId: user.user_metadata?.org_id || user.id,
+        adjusterId: demoUser.id,
+        orgId: demoUser.orgId,
         ...validatedData,
         lossDate: new Date(validatedData.lossDate)
       }
