@@ -58,6 +58,8 @@ export interface InspectionContext {
 
 export type InspectionEvent =
   | { type: 'START'; claimId: string }
+  | { type: 'GEAR_CHECK_COMPLETE'; gear: InspectionContext['gearCheck'] }
+  | { type: 'ELEVATION_PHOTO'; elevation: keyof InspectionContext['elevations']; photoId: string }
   | { type: 'ROOF_EDGE_COMPLETE'; data: InspectionContext['roofEdge'] }
   | { type: 'GUTTER_COMPLETE'; data: InspectionContext['gutter'] }
   | { type: 'RIDGE_SHINGLE_PHOTO'; photoId: string }
@@ -93,7 +95,7 @@ export const inspectionMachine = createMachine<InspectionContext, InspectionEven
       on: {
         GEAR_CHECK_COMPLETE: {
           target: 'elevations',
-          cond: (context, event) => 
+          guard: (context, event) => 
             event.gear.chalk && event.gear.tapeMeasure && event.gear.ladder,
           actions: assign({
             gearCheck: (_, event) => event.gear
@@ -108,7 +110,7 @@ export const inspectionMachine = createMachine<InspectionContext, InspectionEven
           on: {
             ELEVATION_PHOTO: {
               target: 'right',
-              cond: (_, event) => event.elevation === 'front',
+              guard: (_, event) => event.elevation === 'front',
               actions: assign({
                 elevations: (context, event) => ({
                   ...context.elevations,
@@ -122,7 +124,7 @@ export const inspectionMachine = createMachine<InspectionContext, InspectionEven
           on: {
             ELEVATION_PHOTO: {
               target: 'back',
-              cond: (_, event) => event.elevation === 'right',
+              guard: (_, event) => event.elevation === 'right',
               actions: assign({
                 elevations: (context, event) => ({
                   ...context.elevations,
@@ -136,7 +138,7 @@ export const inspectionMachine = createMachine<InspectionContext, InspectionEven
           on: {
             ELEVATION_PHOTO: {
               target: 'left',
-              cond: (_, event) => event.elevation === 'back',
+              guard: (_, event) => event.elevation === 'back',
               actions: assign({
                 elevations: (context, event) => ({
                   ...context.elevations,
@@ -150,7 +152,7 @@ export const inspectionMachine = createMachine<InspectionContext, InspectionEven
           on: {
             ELEVATION_PHOTO: {
               target: '#inspection.roofEdge',
-              cond: (_, event) => event.elevation === 'left',
+              guard: (_, event) => event.elevation === 'left',
               actions: assign({
                 elevations: (context, event) => ({
                   ...context.elevations,
@@ -196,7 +198,7 @@ export const inspectionMachine = createMachine<InspectionContext, InspectionEven
       on: {
         ROOF_OVERVIEW_PHOTO: {
           target: 'accessories',
-          cond: (context) => context.roofOverview.length >= 5, // Minimum 6 photos for 360°
+          guard: (context) => context.roofOverview.length >= 5, // Minimum 6 photos for 360°
           actions: assign({
             roofOverview: (context, event) => [...context.roofOverview, event.photoId]
           })
@@ -220,7 +222,7 @@ export const inspectionMachine = createMachine<InspectionContext, InspectionEven
         },
         '': {
           target: 'testSquares',
-          cond: (context) => context.accessories.length > 0
+          guard: (context) => context.accessories.length > 0
         }
       }
     },
@@ -246,7 +248,7 @@ export const inspectionMachine = createMachine<InspectionContext, InspectionEven
         },
         '': {
           target: 'review',
-          cond: (context) => {
+          guard: (context) => {
             // Check if all slopes have at least one test square
             const slopesWithSquares = new Set(context.testSquares.map(ts => ts.slopeId))
             return context.slopes.length > 0 && 
