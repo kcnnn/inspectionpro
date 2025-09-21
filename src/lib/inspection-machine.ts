@@ -58,8 +58,6 @@ export interface InspectionContext {
 
 export type InspectionEvent =
   | { type: 'START'; claimId: string }
-  | { type: 'GEAR_CHECK_COMPLETE'; gear: InspectionContext['gearCheck'] }
-  | { type: 'ELEVATION_PHOTO'; elevation: keyof InspectionContext['elevations']; photoId: string }
   | { type: 'ROOF_EDGE_COMPLETE'; data: InspectionContext['roofEdge'] }
   | { type: 'GUTTER_COMPLETE'; data: InspectionContext['gutter'] }
   | { type: 'RIDGE_SHINGLE_PHOTO'; photoId: string }
