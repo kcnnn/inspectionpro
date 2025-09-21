@@ -36,10 +36,19 @@ export default function GearCheckStep({ state, send }: GearCheckStepProps) {
       console.error('Gear is undefined!')
       return
     }
-    send({ type: 'GEAR_CHECK_COMPLETE', gear })
+    
+    // Ensure we have a valid gear object
+    const gearData = {
+      chalk: gear.chalk || false,
+      tapeMeasure: gear.tapeMeasure || false,
+      ladder: gear.ladder || false
+    }
+    
+    console.log('Sending gear data:', gearData)
+    send({ type: 'GEAR_CHECK_COMPLETE', gear: gearData })
   }
 
-  const allGearChecked = gear.chalk && gear.tapeMeasure && gear.ladder
+  const allGearChecked = gear && gear.chalk && gear.tapeMeasure && gear.ladder
 
   return (
     <Card>
@@ -57,7 +66,7 @@ export default function GearCheckStep({ state, send }: GearCheckStepProps) {
           <div className="flex items-center space-x-3">
             <Checkbox
               id="chalk"
-              checked={gear.chalk}
+              checked={gear?.chalk || false}
               onCheckedChange={(checked) => handleGearChange('chalk', checked as boolean)}
             />
             <Label htmlFor="chalk" className="text-lg">
@@ -68,7 +77,7 @@ export default function GearCheckStep({ state, send }: GearCheckStepProps) {
           <div className="flex items-center space-x-3">
             <Checkbox
               id="tapeMeasure"
-              checked={gear.tapeMeasure}
+              checked={gear?.tapeMeasure || false}
               onCheckedChange={(checked) => handleGearChange('tapeMeasure', checked as boolean)}
             />
             <Label htmlFor="tapeMeasure" className="text-lg">
@@ -79,7 +88,7 @@ export default function GearCheckStep({ state, send }: GearCheckStepProps) {
           <div className="flex items-center space-x-3">
             <Checkbox
               id="ladder"
-              checked={gear.ladder}
+              checked={gear?.ladder || false}
               onCheckedChange={(checked) => handleGearChange('ladder', checked as boolean)}
             />
             <Label htmlFor="ladder" className="text-lg">
