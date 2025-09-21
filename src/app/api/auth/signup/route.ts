@@ -8,6 +8,18 @@ export async function POST(request: NextRequest) {
     const body = await request.json()
     const validatedData = signUpSchema.parse(body)
 
+    // Check if user already exists in our database
+    const existingUser = await prisma.user.findUnique({
+      where: { email: validatedData.email }
+    })
+
+    if (existingUser) {
+      return NextResponse.json(
+        { error: 'An account with this email already exists. Please sign in instead.' },
+        { status: 400 }
+      )
+    }
+
     // Create organization using Prisma
     const organization = await prisma.organization.create({
       data: {
