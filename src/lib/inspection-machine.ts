@@ -95,8 +95,15 @@ export const inspectionMachine = createMachine<InspectionContext, InspectionEven
       on: {
         GEAR_CHECK_COMPLETE: {
           target: 'elevations',
-          guard: (context, event) => 
-            event.gear && event.gear.chalk && event.gear.tapeMeasure && event.gear.ladder,
+          guard: (context, event) => {
+            console.log('Guard evaluating event:', event)
+            console.log('Event gear:', event.gear)
+            return event.gear && 
+                   typeof event.gear === 'object' &&
+                   event.gear.chalk && 
+                   event.gear.tapeMeasure && 
+                   event.gear.ladder
+          },
           actions: assign({
             gearCheck: (_, event) => event.gear
           })
