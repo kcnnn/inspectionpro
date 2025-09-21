@@ -30,31 +30,18 @@ export default function SignUpPage() {
     setError(null)
 
     try {
-      // First, create the organization
-      const { data: orgData, error: orgError } = await supabase
-        .from('organizations')
-        .insert({ name: data.organizationName })
-        .select()
-        .single()
-
-      if (orgError) {
-        setError(orgError.message)
-        return
-      }
-
-      // Then, create the user account
-      const { error: authError } = await supabase.auth.signUp({
-        email: data.email,
-        password: data.password,
-        options: {
-          data: {
-            org_id: orgData.id
-          }
-        }
+      const response = await fetch('/api/auth/signup', {
+        method: 'POST',
+        headers: {
+          'Content-Type': 'application/json',
+        },
+        body: JSON.stringify(data),
       })
 
-      if (authError) {
-        setError(authError.message)
+      const result = await response.json()
+
+      if (!response.ok) {
+        setError(result.error || 'An error occurred')
       } else {
         setSuccess(true)
         // Redirect to sign-in after a short delay
@@ -63,6 +50,7 @@ export default function SignUpPage() {
         }, 2000)
       }
     } catch (err) {
+      console.error('Sign up error:', err)
       setError('An unexpected error occurred')
     } finally {
       setIsLoading(false)
