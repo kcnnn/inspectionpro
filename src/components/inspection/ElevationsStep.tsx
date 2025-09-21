@@ -5,7 +5,8 @@ import { StateValue } from 'xstate'
 import { Button } from '@/components/ui/button'
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from '@/components/ui/card'
 import { Badge } from '@/components/ui/badge'
-import { Camera, CheckCircle, ArrowRight, ArrowLeft } from 'lucide-react'
+import Camera from '@/components/ui/camera'
+import { Camera as CameraIcon, CheckCircle, ArrowRight, ArrowLeft } from 'lucide-react'
 
 interface ElevationsStepProps {
   state: any
@@ -22,6 +23,7 @@ const elevations = [
 export default function ElevationsStep({ state, send }: ElevationsStepProps) {
   const [currentElevation, setCurrentElevation] = useState<'front' | 'right' | 'back' | 'left'>('front')
   const [photos, setPhotos] = useState<Record<string, string>>({})
+  const [showCamera, setShowCamera] = useState(false)
 
   const currentIndex = elevations.findIndex(e => e.key === currentElevation)
   const isLast = currentIndex === elevations.length - 1
@@ -36,11 +38,17 @@ export default function ElevationsStep({ state, send }: ElevationsStepProps) {
       photoId 
     })
 
+    setShowCamera(false)
+
     // Auto-advance to next elevation
     if (!isLast) {
       const nextElevation = elevations[currentIndex + 1].key
       setCurrentElevation(nextElevation)
     }
+  }
+
+  const handleTakePhoto = () => {
+    setShowCamera(true)
   }
 
   const handleNext = () => {
@@ -67,16 +75,17 @@ export default function ElevationsStep({ state, send }: ElevationsStepProps) {
   const elevationData = getCurrentElevationData()
 
   return (
-    <Card>
-      <CardHeader>
-        <CardTitle className="flex items-center">
-          <Camera className="h-6 w-6 mr-2 text-blue-600" />
-          Exterior Elevations
-        </CardTitle>
-        <CardDescription>
-          Capture 4 exterior elevation photos in order: Front, Right, Back, Left
-        </CardDescription>
-      </CardHeader>
+    <>
+      <Card>
+        <CardHeader>
+          <CardTitle className="flex items-center">
+            <CameraIcon className="h-6 w-6 mr-2 text-blue-600" />
+            Exterior Elevations
+          </CardTitle>
+          <CardDescription>
+            Capture 4 exterior elevation photos in order: Front, Right, Back, Left
+          </CardDescription>
+        </CardHeader>
       <CardContent className="space-y-6">
         {/* Progress */}
         <div className="flex items-center justify-between">
@@ -123,19 +132,19 @@ export default function ElevationsStep({ state, send }: ElevationsStepProps) {
           )}
         </div>
 
-        {/* Camera Interface Placeholder */}
+        {/* Camera Interface */}
         <div className="bg-gray-100 rounded-lg p-8 text-center">
-          <Camera className="h-16 w-16 text-gray-400 mx-auto mb-4" />
+          <CameraIcon className="h-16 w-16 text-gray-400 mx-auto mb-4" />
           <p className="text-gray-600 mb-4">
-            Camera interface will be implemented here
+            {photos[currentElevation] ? 'Photo captured successfully!' : 'Ready to capture photo'}
           </p>
           <Button
-            onClick={() => handlePhotoCapture(`photo_${currentElevation}_${Date.now()}`)}
+            onClick={handleTakePhoto}
             className="bg-blue-600 hover:bg-blue-700"
             size="lg"
           >
-            <Camera className="h-4 w-4 mr-2" />
-            Capture Photo
+            <CameraIcon className="h-4 w-4 mr-2" />
+            {photos[currentElevation] ? 'Retake Photo' : 'Take Photo'}
           </Button>
         </div>
 
@@ -161,5 +170,15 @@ export default function ElevationsStep({ state, send }: ElevationsStepProps) {
         </div>
       </CardContent>
     </Card>
+
+    {/* Camera Modal */}
+    {showCamera && (
+      <Camera
+        onCapture={handlePhotoCapture}
+        onClose={() => setShowCamera(false)}
+        title={`Capture ${elevationData.name}`}
+      />
+    )}
+  </>
   )
 }

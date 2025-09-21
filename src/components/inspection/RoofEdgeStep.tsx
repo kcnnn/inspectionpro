@@ -7,7 +7,8 @@ import { Card, CardContent, CardDescription, CardHeader, CardTitle } from '@/com
 import { Label } from '@/components/ui/label'
 import { RadioGroup, RadioGroupItem } from '@/components/ui/radio-group'
 import { Switch } from '@/components/ui/switch'
-import { Camera, CheckCircle } from 'lucide-react'
+import Camera from '@/components/ui/camera'
+import { Camera as CameraIcon, CheckCircle } from 'lucide-react'
 
 interface RoofEdgeStepProps {
   state: any
@@ -19,6 +20,16 @@ export default function RoofEdgeStep({ state, send }: RoofEdgeStepProps) {
   const [iceWaterShield, setIceWaterShield] = useState(false)
   const [dripEdgePainted, setDripEdgePainted] = useState(false)
   const [photoId, setPhotoId] = useState<string | null>(null)
+  const [showCamera, setShowCamera] = useState(false)
+
+  const handlePhotoCapture = (capturedPhotoId: string) => {
+    setPhotoId(capturedPhotoId)
+    setShowCamera(false)
+  }
+
+  const handleTakePhoto = () => {
+    setShowCamera(true)
+  }
 
   const handleNext = () => {
     send({
@@ -32,16 +43,13 @@ export default function RoofEdgeStep({ state, send }: RoofEdgeStepProps) {
     })
   }
 
-  const handlePhotoCapture = () => {
-    const newPhotoId = `roof_edge_${Date.now()}`
-    setPhotoId(newPhotoId)
-  }
 
   return (
-    <Card>
+    <>
+      <Card>
       <CardHeader>
         <CardTitle className="flex items-center">
-          <Camera className="h-6 w-6 mr-2 text-blue-600" />
+          <CameraIcon className="h-6 w-6 mr-2 text-blue-600" />
           Roof Edge Inspection
         </CardTitle>
         <CardDescription>
@@ -53,17 +61,17 @@ export default function RoofEdgeStep({ state, send }: RoofEdgeStepProps) {
         <div className="space-y-4">
           <h3 className="text-lg font-medium text-gray-900">Underlayment & Drip Edge Photo</h3>
           <div className="bg-gray-100 rounded-lg p-8 text-center">
-            <Camera className="h-16 w-16 text-gray-400 mx-auto mb-4" />
+            <CameraIcon className="h-16 w-16 text-gray-400 mx-auto mb-4" />
             <p className="text-gray-600 mb-4">
-              Take a photo of the roof edge showing underlayment and drip edge
+              {photoId ? 'Photo captured successfully!' : 'Take a photo of the roof edge showing underlayment and drip edge'}
             </p>
             <Button
-              onClick={handlePhotoCapture}
+              onClick={handleTakePhoto}
               className="bg-blue-600 hover:bg-blue-700"
               size="lg"
             >
-              <Camera className="h-4 w-4 mr-2" />
-              {photoId ? 'Retake Photo' : 'Capture Photo'}
+              <CameraIcon className="h-4 w-4 mr-2" />
+              {photoId ? 'Retake Photo' : 'Take Photo'}
             </Button>
             {photoId && (
               <div className="mt-4">
@@ -142,5 +150,15 @@ export default function RoofEdgeStep({ state, send }: RoofEdgeStepProps) {
         </div>
       </CardContent>
     </Card>
+
+    {/* Camera Modal */}
+    {showCamera && (
+      <Camera
+        onCapture={handlePhotoCapture}
+        onClose={() => setShowCamera(false)}
+        title="Capture Roof Edge Photo"
+      />
+    )}
+  </>
   )
 }
