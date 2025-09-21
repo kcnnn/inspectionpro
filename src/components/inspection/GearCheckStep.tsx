@@ -1,6 +1,6 @@
 'use client'
 
-import { useState } from 'react'
+import { useState, useEffect } from 'react'
 import { StateValue } from 'xstate'
 import { Button } from '@/components/ui/button'
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from '@/components/ui/card'
@@ -20,12 +20,22 @@ export default function GearCheckStep({ state, send }: GearCheckStepProps) {
     ladder: false
   })
 
+  useEffect(() => {
+    console.log('Gear state updated:', gear)
+  }, [gear])
+
   const handleGearChange = (item: keyof typeof gear, checked: boolean) => {
     const newGear = { ...gear, [item]: checked }
+    console.log('Updating gear:', newGear)
     setGear(newGear)
   }
 
   const handleNext = () => {
+    console.log('Sending gear check complete with gear:', gear)
+    if (!gear) {
+      console.error('Gear is undefined!')
+      return
+    }
     send({ type: 'GEAR_CHECK_COMPLETE', gear })
   }
 
