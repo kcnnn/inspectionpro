@@ -220,7 +220,7 @@ export const inspectionMachine = createMachine<InspectionContext, InspectionEven
               )
           })
         },
-        '': {
+        always: {
           target: 'testSquares',
           guard: (context) => context.accessories.length > 0
         }
@@ -246,7 +246,7 @@ export const inspectionMachine = createMachine<InspectionContext, InspectionEven
               )
           })
         },
-        '': {
+        always: {
           target: 'review',
           guard: (context) => {
             // Check if all slopes have at least one test square
