@@ -74,7 +74,7 @@ export type InspectionEvent =
   | { type: 'BACK' }
   | { type: 'SAVE_AND_EXIT' }
 
-export const inspectionMachine = createMachine<InspectionContext, InspectionEvent>({
+export const inspectionMachine = createMachine({
   id: 'inspection',
   initial: 'gearCheck',
   context: {
@@ -84,18 +84,22 @@ export const inspectionMachine = createMachine<InspectionContext, InspectionEven
       ladder: false
     },
     elevations: {},
+    roofEdge: undefined,
+    gutter: undefined,
+    ridgeShingle: undefined,
     roofOverview: [],
     accessories: [],
     slopes: [],
     testSquares: [],
-    roofTotaled: false
+    roofTotaled: false,
+    notes: undefined
   },
   states: {
     gearCheck: {
       on: {
         GEAR_CHECK_COMPLETE: {
           target: 'elevations',
-          guard: (context, event) => {
+          guard: ({ context, event }) => {
             console.log('Guard evaluating event:', event)
             console.log('Event gear:', event.gear)
             return event.gear && 
@@ -105,7 +109,7 @@ export const inspectionMachine = createMachine<InspectionContext, InspectionEven
                    event.gear.ladder
           },
           actions: assign({
-            gearCheck: (_, event) => event.gear
+            gearCheck: ({ event }) => event.gear
           })
         }
       }
@@ -115,25 +119,25 @@ export const inspectionMachine = createMachine<InspectionContext, InspectionEven
       states: {
         front: {
           on: {
-            ELEVATION_PHOTO: {
-              target: 'right',
-              guard: (_, event) => event.elevation === 'front',
-              actions: assign({
-                elevations: (context, event) => ({
-                  ...context.elevations,
-                  front: event.photoId
-                })
-              })
-            }
+                ELEVATION_PHOTO: {
+                  target: 'right',
+                  guard: ({ event }) => event.elevation === 'front',
+                  actions: assign({
+                    elevations: ({ context, event }) => ({
+                      ...context.elevations,
+                      front: event.photoId
+                    })
+                  })
+                }
           }
         },
         right: {
           on: {
             ELEVATION_PHOTO: {
               target: 'back',
-              guard: (_, event) => event.elevation === 'right',
+              guard: ({ event }) => event.elevation === 'right',
               actions: assign({
-                elevations: (context, event) => ({
+                elevations: ({ context, event }) => ({
                   ...context.elevations,
                   right: event.photoId
                 })
@@ -145,9 +149,9 @@ export const inspectionMachine = createMachine<InspectionContext, InspectionEven
           on: {
             ELEVATION_PHOTO: {
               target: 'left',
-              guard: (_, event) => event.elevation === 'back',
+              guard: ({ event }) => event.elevation === 'back',
               actions: assign({
-                elevations: (context, event) => ({
+                elevations: ({ context, event }) => ({
                   ...context.elevations,
                   back: event.photoId
                 })
@@ -159,9 +163,9 @@ export const inspectionMachine = createMachine<InspectionContext, InspectionEven
           on: {
             ELEVATION_PHOTO: {
               target: '#inspection.roofEdge',
-              guard: (_, event) => event.elevation === 'left',
+              guard: ({ event }) => event.elevation === 'left',
               actions: assign({
-                elevations: (context, event) => ({
+                elevations: ({ context, event }) => ({
                   ...context.elevations,
                   left: event.photoId
                 })
@@ -176,7 +180,7 @@ export const inspectionMachine = createMachine<InspectionContext, InspectionEven
         ROOF_EDGE_COMPLETE: {
           target: 'gutter',
           actions: assign({
-            roofEdge: (_, event) => event.data
+            roofEdge: ({ event }) => event.data
           })
         }
       }
@@ -186,7 +190,7 @@ export const inspectionMachine = createMachine<InspectionContext, InspectionEven
         GUTTER_COMPLETE: {
           target: 'ridgeShingle',
           actions: assign({
-            gutter: (_, event) => event.data
+            gutter: ({ event }) => event.data
           })
         }
       }
@@ -196,7 +200,7 @@ export const inspectionMachine = createMachine<InspectionContext, InspectionEven
         RIDGE_SHINGLE_PHOTO: {
           target: 'roofOverview',
           actions: assign({
-            ridgeShingle: (_, event) => ({ photoId: event.photoId })
+            ridgeShingle: ({ event }) => ({ photoId: event.photoId })
           })
         }
       }
@@ -205,9 +209,9 @@ export const inspectionMachine = createMachine<InspectionContext, InspectionEven
       on: {
         ROOF_OVERVIEW_PHOTO: {
           target: 'accessories',
-          guard: (context) => context.roofOverview.length >= 5, // Minimum 6 photos for 360°
+          guard: ({ context }) => context.roofOverview.length >= 5, // Minimum 6 photos for 360°
           actions: assign({
-            roofOverview: (context, event) => [...context.roofOverview, event.photoId]
+            roofOverview: ({ context, event }) => [...context.roofOverview, event.photoId]
           })
         }
       }
@@ -216,12 +220,12 @@ export const inspectionMachine = createMachine<InspectionContext, InspectionEven
       on: {
         ADD_ACCESSORY: {
           actions: assign({
-            accessories: (context, event) => [...context.accessories, event.accessory]
+            accessories: ({ context, event }) => [...context.accessories, event.accessory]
           })
         },
         UPDATE_ACCESSORY: {
           actions: assign({
-            accessories: (context, event) =>
+            accessories: ({ context, event }) =>
               context.accessories.map(acc =>
                 acc.id === event.id ? { ...acc, ...event.updates } : acc
               )
@@ -229,7 +233,7 @@ export const inspectionMachine = createMachine<InspectionContext, InspectionEven
         },
         always: {
           target: 'testSquares',
-          guard: (context) => context.accessories.length > 0
+          guard: ({ context }) => context.accessories.length > 0
         }
       }
     },
@@ -237,17 +241,17 @@ export const inspectionMachine = createMachine<InspectionContext, InspectionEven
       on: {
         ADD_SLOPE: {
           actions: assign({
-            slopes: (context, event) => [...context.slopes, event.slope]
+            slopes: ({ context, event }) => [...context.slopes, event.slope]
           })
         },
         ADD_TEST_SQUARE: {
           actions: assign({
-            testSquares: (context, event) => [...context.testSquares, event.testSquare]
+            testSquares: ({ context, event }) => [...context.testSquares, event.testSquare]
           })
         },
         UPDATE_TEST_SQUARE: {
           actions: assign({
-            testSquares: (context, event) =>
+            testSquares: ({ context, event }) =>
               context.testSquares.map(ts =>
                 ts.id === event.id ? { ...ts, ...event.updates } : ts
               )
@@ -255,7 +259,7 @@ export const inspectionMachine = createMachine<InspectionContext, InspectionEven
         },
         always: {
           target: 'review',
-          guard: (context) => {
+          guard: ({ context }) => {
             // Check if all slopes have at least one test square
             const slopesWithSquares = new Set(context.testSquares.map(ts => ts.slopeId))
             return context.slopes.length > 0 && 
@@ -269,7 +273,7 @@ export const inspectionMachine = createMachine<InspectionContext, InspectionEven
         REVIEW_COMPLETE: {
           target: 'generatingReport',
           actions: assign({
-            notes: (_, event) => event.notes
+            notes: ({ event }) => event.notes
           })
         }
       }
