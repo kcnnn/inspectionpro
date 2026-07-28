@@ -1,4 +1,5 @@
 import { NextRequest, NextResponse } from 'next/server'
+import { createElement } from 'react'
 import { prisma } from '@/lib/prisma'
 import { supabase } from '@/lib/supabase'
 import { pdf } from '@react-pdf/renderer'
@@ -6,12 +7,13 @@ import { InspectionReport } from '@/lib/pdf-generator'
 
 export async function POST(
   request: NextRequest,
-  { params }: { params: { claimId: string } }
+  { params }: { params: Promise<{ claimId: string }> }
 ) {
   try {
+    const { claimId } = await params
     // Get the claim with all related data
     const claim = await prisma.claim.findUnique({
-      where: { id: params.claimId },
+      where: { id: claimId },
       include: {
         photos: true,
         elevationSet: true,
@@ -42,8 +44,8 @@ export async function POST(
     }
 
     // Generate PDF
-    const pdfDoc = <InspectionReport claim={claim} inspectionData={inspectionData} />
-    const pdfBuffer = await pdf(pdfDoc).toBuffer()
+    const pdfDoc = createElement(InspectionReport, { claim, inspectionData })
+    const pdfBuffer = await pdf(pdfDoc as Parameters<typeof pdf>[0]).toBuffer()
 
     // Upload to Supabase Storage
     const fileName = `inspection-report-${claim.claimNumber}-${Date.now()}.pdf`

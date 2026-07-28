@@ -1,6 +1,7 @@
 import { PrismaClient } from '@prisma/client'
 import { pdf } from '@react-pdf/renderer'
 import { InspectionReport } from '../src/lib/pdf-generator'
+import { createElement } from 'react'
 import fs from 'fs'
 import path from 'path'
 
@@ -43,8 +44,8 @@ async function generateDemoReport() {
     }
 
     // Generate PDF
-    const pdfDoc = <InspectionReport claim={claim} inspectionData={inspectionData} />
-    const pdfBuffer = await pdf(pdfDoc).toBuffer()
+    const pdfDoc = createElement(InspectionReport, { claim, inspectionData })
+    const pdfBuffer = await pdf(pdfDoc as Parameters<typeof pdf>[0]).toBuffer()
 
     // Save to file
     const outputPath = path.join(process.cwd(), 'demo-report.pdf')

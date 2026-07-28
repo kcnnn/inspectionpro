@@ -50,7 +50,6 @@ const styles = StyleSheet.create({
     color: '#6b7280',
   },
   table: {
-    display: 'table',
     width: 'auto',
     borderStyle: 'solid',
     borderWidth: 1,
@@ -146,7 +145,7 @@ export const InspectionReport: React.FC<InspectionReportProps> = ({ claim, inspe
   }
 
   const slopeResults = getSlopeResults()
-  const roofTotaled = slopeResults.length > 0 && slopeResults.every(sr => sr.result === 'PASS')
+  const roofTotaled = slopeResults.length > 0 && slopeResults.every((sr: any) => sr.result === 'PASS')
 
   return (
     <Document>

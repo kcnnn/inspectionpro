@@ -54,16 +54,7 @@ export default function InspectionPage() {
   const [error, setError] = useState<string | null>(null)
 
   const [state, send] = useMachine(inspectionMachine, {
-    context: {
-      claimId,
-      gearCheck: { chalk: false, tapeMeasure: false, ladder: false },
-      elevations: {},
-      roofOverview: [],
-      accessories: [],
-      slopes: [],
-      testSquares: [],
-      roofTotaled: false
-    }
+    input: { claimId }
   })
 
   useEffect(() => {

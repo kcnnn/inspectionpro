@@ -97,7 +97,7 @@ export const photoUploadSchema = z.object({
   claimId: z.string().min(1, 'Claim ID is required'),
   step: z.enum(['ELEVATION', 'ROOF_EDGE', 'GUTTER', 'RIDGE_SHINGLE', 'ROOF_OVERVIEW', 'ACCESSORY', 'TEST_SQUARE']),
   subtype: z.string().min(1, 'Subtype is required'),
-  file: z.instanceof(File, 'File is required')
+  file: z.instanceof(File, { message: 'File is required' })
 })
 
 // Report generation schema

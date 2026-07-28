@@ -75,9 +75,15 @@ export type InspectionEvent =
   | { type: 'SAVE_AND_EXIT' }
 
 export const inspectionMachine = createMachine({
+  types: {} as {
+    context: InspectionContext
+    events: InspectionEvent
+    input: { claimId?: string }
+  },
   id: 'inspection',
   initial: 'gearCheck',
-  context: {
+  context: ({ input }) => ({
+    claimId: input.claimId,
     gearCheck: {
       chalk: false,
       tapeMeasure: false,
@@ -93,7 +99,7 @@ export const inspectionMachine = createMachine({
     testSquares: [],
     roofTotaled: false,
     notes: undefined
-  },
+  }),
   states: {
     gearCheck: {
       on: {
@@ -230,11 +236,11 @@ export const inspectionMachine = createMachine({
                 acc.id === event.id ? { ...acc, ...event.updates } : acc
               )
           })
-        },
-        always: {
-          target: 'testSquares',
-          guard: ({ context }) => context.accessories.length > 0
         }
+      },
+      always: {
+        target: 'testSquares',
+        guard: ({ context }) => context.accessories.length > 0
       }
     },
     testSquares: {
@@ -256,15 +262,15 @@ export const inspectionMachine = createMachine({
                 ts.id === event.id ? { ...ts, ...event.updates } : ts
               )
           })
-        },
-        always: {
-          target: 'review',
-          guard: ({ context }) => {
-            // Check if all slopes have at least one test square
-            const slopesWithSquares = new Set(context.testSquares.map(ts => ts.slopeId))
-            return context.slopes.length > 0 && 
-                   context.slopes.every(slope => slopesWithSquares.has(slope.id))
-          }
+        }
+      },
+      always: {
+        target: 'review',
+        guard: ({ context }) => {
+          // Check if all slopes have at least one test square
+          const slopesWithSquares = new Set(context.testSquares.map(ts => ts.slopeId))
+          return context.slopes.length > 0 &&
+                 context.slopes.every(slope => slopesWithSquares.has(slope.id))
         }
       }
     },

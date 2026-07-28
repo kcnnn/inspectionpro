@@ -24,7 +24,7 @@ export default function TestPage() {
 
     // Test 3: Camera access (if available)
     try {
-      if (navigator.mediaDevices && navigator.mediaDevices.getUserMedia) {
+      if (navigator.mediaDevices && typeof navigator.mediaDevices.getUserMedia === 'function') {
         results.camera = true
       } else {
         results.camera = false
