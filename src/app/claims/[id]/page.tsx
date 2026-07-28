@@ -4,7 +4,6 @@ import { useState, useEffect } from 'react'
 import { useParams, useRouter } from 'next/navigation'
 import { useMachine } from '@xstate/react'
 import { inspectionMachine, type InspectionContext } from '@/lib/inspection-machine'
-import { supabase } from '@/lib/supabase'
 import { Button } from '@/components/ui/button'
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from '@/components/ui/card'
 import { Progress } from '@/components/ui/progress'
@@ -69,18 +68,13 @@ export default function InspectionPage() {
   useEffect(() => {
     const fetchClaim = async () => {
       try {
-        const { data, error } = await supabase
-          .from('claims')
-          .select('*')
-          .eq('id', claimId)
-          .single()
-
-        if (error) {
+        const res = await fetch(`/api/claims/${claimId}`)
+        if (!res.ok) {
           setError('Claim not found')
-        } else {
-          setClaim(data)
+          return
         }
-      } catch (err) {
+        setClaim(await res.json())
+      } catch {
         setError('Failed to load claim')
       } finally {
         setIsLoading(false)
@@ -110,17 +104,15 @@ export default function InspectionPage() {
 
   const handleSaveAndExit = async () => {
     try {
-      await supabase
-        .from('claims')
-        .update({ 
-          status: 'in_progress',
-          updatedAt: new Date().toISOString()
-        })
-        .eq('id', claimId)
-      
+      await fetch(`/api/claims/${claimId}`, {
+        method: 'PATCH',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ status: 'in_progress' }),
+      })
       router.push('/dashboard')
     } catch (err) {
       console.error('Failed to save claim:', err)
+      router.push('/dashboard')
     }
   }
 

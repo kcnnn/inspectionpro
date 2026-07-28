@@ -7,7 +7,7 @@ import { Card, CardContent, CardDescription, CardHeader, CardTitle } from '@/com
 import { Label } from '@/components/ui/label'
 import { RadioGroup, RadioGroupItem } from '@/components/ui/radio-group'
 import { Switch } from '@/components/ui/switch'
-import Camera from '@/components/ui/camera'
+import CameraComponent from '@/components/ui/camera'
 import { Camera as CameraIcon, CheckCircle } from 'lucide-react'
 
 interface RoofEdgeStepProps {
@@ -153,7 +153,7 @@ export default function RoofEdgeStep({ state, send }: RoofEdgeStepProps) {
 
     {/* Camera Modal */}
     {showCamera && (
-      <Camera
+      <CameraComponent
         onCapture={handlePhotoCapture}
         onClose={() => setShowCamera(false)}
         title="Capture Roof Edge Photo"

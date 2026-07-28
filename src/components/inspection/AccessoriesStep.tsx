@@ -71,14 +71,10 @@ export default function AccessoriesStep({ state, send }: AccessoriesStepProps) {
   }
 
   const handleNext = () => {
-    // Send all accessories to the state machine
-    accessories.forEach(accessory => {
-      send({
-        type: 'ADD_ACCESSORY',
-        accessory
-      })
+    send({
+      type: 'ACCESSORIES_COMPLETE',
+      accessories
     })
-    send({ type: 'NEXT' })
   }
 
   const paintedCount = accessories.reduce((sum, acc) => sum + (acc.painted ? acc.count : 0), 0)

@@ -3,7 +3,7 @@
 import { useState, useRef, useCallback } from 'react'
 import { Button } from '@/components/ui/button'
 import { Card, CardContent } from '@/components/ui/card'
-import { Camera, RotateCcw, X } from 'lucide-react'
+import { Camera as CameraIcon, RotateCcw, X } from 'lucide-react'
 
 interface CameraProps {
   onCapture: (photoId: string) => void
@@ -11,7 +11,7 @@ interface CameraProps {
   title?: string
 }
 
-export default function Camera({ onCapture, onClose, title = "Take Photo" }: CameraProps) {
+export default function CameraCapture({ onCapture, onClose, title = "Take Photo" }: CameraProps) {
   const [stream, setStream] = useState<MediaStream | null>(null)
   const [isCapturing, setIsCapturing] = useState(false)
   const [error, setError] = useState<string | null>(null)
@@ -124,7 +124,7 @@ export default function Camera({ onCapture, onClose, title = "Take Photo" }: Cam
             {!stream ? (
               <div className="aspect-video bg-gray-900 rounded-lg flex items-center justify-center">
                 <div className="text-center">
-                  <Camera className="h-12 w-12 text-gray-400 mx-auto mb-2" />
+                  <CameraIcon className="h-12 w-12 text-gray-400 mx-auto mb-2" />
                   <p className="text-gray-400 mb-4">Camera not started</p>
                   <Button onClick={startCamera} className="w-full">
                     Start Camera
@@ -161,7 +161,7 @@ export default function Camera({ onCapture, onClose, title = "Take Photo" }: Cam
                     </>
                   ) : (
                     <>
-                      <Camera className="h-4 w-4 mr-2" />
+                      <CameraIcon className="h-4 w-4 mr-2" />
                       Capture Photo
                     </>
                   )}

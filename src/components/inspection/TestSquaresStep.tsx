@@ -89,22 +89,12 @@ export default function TestSquaresStep({ state, send }: TestSquaresStepProps) {
   }
 
   const handleNext = () => {
-    // Send all slopes and test squares to the state machine
-    slopes.forEach(slope => {
-      send({
-        type: 'ADD_SLOPE',
-        slope
-      })
+    send({
+      type: 'TEST_SQUARES_COMPLETE',
+      slopes,
+      testSquares,
+      roofTotaled
     })
-    
-    testSquares.forEach(square => {
-      send({
-        type: 'ADD_TEST_SQUARE',
-        testSquare: square
-      })
-    })
-    
-    send({ type: 'NEXT' })
   }
 
   const getSlopeTestSquares = (slopeId: string) => {

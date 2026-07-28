@@ -1,7 +1,6 @@
 'use client'
 
-import { useState, useEffect } from 'react'
-import { StateValue } from 'xstate'
+import { useState } from 'react'
 import { Button } from '@/components/ui/button'
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from '@/components/ui/card'
 import { Checkbox } from '@/components/ui/checkbox'
@@ -20,35 +19,15 @@ export default function GearCheckStep({ state, send }: GearCheckStepProps) {
     ladder: false
   })
 
-  useEffect(() => {
-    console.log('Gear state updated:', gear)
-  }, [gear])
-
   const handleGearChange = (item: keyof typeof gear, checked: boolean) => {
-    const newGear = { ...gear, [item]: checked }
-    console.log('Updating gear:', newGear)
-    setGear(newGear)
+    setGear({ ...gear, [item]: checked })
   }
 
   const handleNext = () => {
-    console.log('Sending gear check complete with gear:', gear)
-    if (!gear) {
-      console.error('Gear is undefined!')
-      return
-    }
-    
-    // Ensure we have a valid gear object
-    const gearData = {
-      chalk: gear.chalk || false,
-      tapeMeasure: gear.tapeMeasure || false,
-      ladder: gear.ladder || false
-    }
-    
-    console.log('Sending gear data:', gearData)
-    send({ type: 'GEAR_CHECK_COMPLETE', gear: gearData })
+    send({ type: 'GEAR_CHECK_COMPLETE', gear })
   }
 
-  const allGearChecked = gear && gear.chalk && gear.tapeMeasure && gear.ladder
+  const allGearChecked = gear.chalk && gear.tapeMeasure && gear.ladder
 
   return (
     <Card>
@@ -66,7 +45,7 @@ export default function GearCheckStep({ state, send }: GearCheckStepProps) {
           <div className="flex items-center space-x-3">
             <Checkbox
               id="chalk"
-              checked={gear?.chalk || false}
+              checked={gear.chalk}
               onCheckedChange={(checked) => handleGearChange('chalk', checked as boolean)}
             />
             <Label htmlFor="chalk" className="text-lg">
@@ -77,7 +56,7 @@ export default function GearCheckStep({ state, send }: GearCheckStepProps) {
           <div className="flex items-center space-x-3">
             <Checkbox
               id="tapeMeasure"
-              checked={gear?.tapeMeasure || false}
+              checked={gear.tapeMeasure}
               onCheckedChange={(checked) => handleGearChange('tapeMeasure', checked as boolean)}
             />
             <Label htmlFor="tapeMeasure" className="text-lg">
@@ -88,7 +67,7 @@ export default function GearCheckStep({ state, send }: GearCheckStepProps) {
           <div className="flex items-center space-x-3">
             <Checkbox
               id="ladder"
-              checked={gear?.ladder || false}
+              checked={gear.ladder}
               onCheckedChange={(checked) => handleGearChange('ladder', checked as boolean)}
             />
             <Label htmlFor="ladder" className="text-lg">

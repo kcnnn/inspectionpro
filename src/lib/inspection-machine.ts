@@ -8,7 +8,7 @@ export interface InspectionContext {
     ladder: boolean
   }
   elevations: {
-    front?: string // photo ID
+    front?: string
     right?: string
     back?: string
     left?: string
@@ -28,7 +28,7 @@ export interface InspectionContext {
   ridgeShingle?: {
     photoId?: string
   }
-  roofOverview: string[] // photo IDs
+  roofOverview: string[]
   accessories: Array<{
     id: string
     type: 'ridge_vent' | 'metal_box_vent' | 'rain_cap' | 'pipe_jack' | 'chimney_cricket' | 'exhaust_vent' | 'other'
@@ -64,11 +64,14 @@ export type InspectionEvent =
   | { type: 'GUTTER_COMPLETE'; data: InspectionContext['gutter'] }
   | { type: 'RIDGE_SHINGLE_PHOTO'; photoId: string }
   | { type: 'ROOF_OVERVIEW_PHOTO'; photoId: string }
+  | { type: 'ROOF_OVERVIEW_COMPLETE' }
   | { type: 'ADD_ACCESSORY'; accessory: InspectionContext['accessories'][0] }
   | { type: 'UPDATE_ACCESSORY'; id: string; updates: Partial<InspectionContext['accessories'][0]> }
+  | { type: 'ACCESSORIES_COMPLETE'; accessories: InspectionContext['accessories'] }
   | { type: 'ADD_SLOPE'; slope: InspectionContext['slopes'][0] }
   | { type: 'ADD_TEST_SQUARE'; testSquare: InspectionContext['testSquares'][0] }
   | { type: 'UPDATE_TEST_SQUARE'; id: string; updates: Partial<InspectionContext['testSquares'][0]> }
+  | { type: 'TEST_SQUARES_COMPLETE'; slopes: InspectionContext['slopes']; testSquares: InspectionContext['testSquares']; roofTotaled: boolean }
   | { type: 'REVIEW_COMPLETE'; notes?: string }
   | { type: 'REPORT_GENERATED' }
   | { type: 'BACK' }
@@ -99,15 +102,8 @@ export const inspectionMachine = createMachine({
       on: {
         GEAR_CHECK_COMPLETE: {
           target: 'elevations',
-          guard: ({ context, event }) => {
-            console.log('Guard evaluating event:', event)
-            console.log('Event gear:', event.gear)
-            return event.gear && 
-                   typeof event.gear === 'object' &&
-                   event.gear.chalk && 
-                   event.gear.tapeMeasure && 
-                   event.gear.ladder
-          },
+          guard: ({ event }) =>
+            event.gear.chalk && event.gear.tapeMeasure && event.gear.ladder,
           actions: assign({
             gearCheck: ({ event }) => event.gear
           })
@@ -119,16 +115,16 @@ export const inspectionMachine = createMachine({
       states: {
         front: {
           on: {
-                ELEVATION_PHOTO: {
-                  target: 'right',
-                  guard: ({ event }) => event.elevation === 'front',
-                  actions: assign({
-                    elevations: ({ context, event }) => ({
-                      ...context.elevations,
-                      front: event.photoId
-                    })
-                  })
-                }
+            ELEVATION_PHOTO: {
+              target: 'right',
+              guard: ({ event }) => event.elevation === 'front',
+              actions: assign({
+                elevations: ({ context, event }) => ({
+                  ...context.elevations,
+                  front: event.photoId
+                })
+              })
+            }
           }
         },
         right: {
@@ -208,11 +204,13 @@ export const inspectionMachine = createMachine({
     roofOverview: {
       on: {
         ROOF_OVERVIEW_PHOTO: {
-          target: 'accessories',
-          guard: ({ context }) => context.roofOverview.length >= 5, // Minimum 6 photos for 360°
           actions: assign({
             roofOverview: ({ context, event }) => [...context.roofOverview, event.photoId]
           })
+        },
+        ROOF_OVERVIEW_COMPLETE: {
+          target: 'accessories',
+          guard: ({ context }) => context.roofOverview.length >= 6
         }
       }
     },
@@ -231,9 +229,12 @@ export const inspectionMachine = createMachine({
               )
           })
         },
-        always: {
+        ACCESSORIES_COMPLETE: {
           target: 'testSquares',
-          guard: ({ context }) => context.accessories.length > 0
+          guard: ({ event }) => event.accessories.length > 0,
+          actions: assign({
+            accessories: ({ event }) => event.accessories
+          })
         }
       }
     },
@@ -257,14 +258,18 @@ export const inspectionMachine = createMachine({
               )
           })
         },
-        always: {
+        TEST_SQUARES_COMPLETE: {
           target: 'review',
-          guard: ({ context }) => {
-            // Check if all slopes have at least one test square
-            const slopesWithSquares = new Set(context.testSquares.map(ts => ts.slopeId))
-            return context.slopes.length > 0 && 
-                   context.slopes.every(slope => slopesWithSquares.has(slope.id))
-          }
+          guard: ({ event }) => {
+            const slopesWithSquares = new Set(event.testSquares.map(ts => ts.slopeId))
+            return event.slopes.length > 0 &&
+              event.slopes.every(slope => slopesWithSquares.has(slope.id))
+          },
+          actions: assign({
+            slopes: ({ event }) => event.slopes,
+            testSquares: ({ event }) => event.testSquares,
+            roofTotaled: ({ event }) => event.roofTotaled
+          })
         }
       }
     },
@@ -275,6 +280,9 @@ export const inspectionMachine = createMachine({
           actions: assign({
             notes: ({ event }) => event.notes
           })
+        },
+        BACK: {
+          target: 'testSquares'
         }
       }
     },

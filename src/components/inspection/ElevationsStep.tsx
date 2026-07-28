@@ -5,7 +5,7 @@ import { StateValue } from 'xstate'
 import { Button } from '@/components/ui/button'
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from '@/components/ui/card'
 import { Badge } from '@/components/ui/badge'
-import Camera from '@/components/ui/camera'
+import CameraComponent from '@/components/ui/camera'
 import { Camera as CameraIcon, CheckCircle, ArrowRight, ArrowLeft } from 'lucide-react'
 
 interface ElevationsStepProps {
@@ -52,10 +52,7 @@ export default function ElevationsStep({ state, send }: ElevationsStepProps) {
   }
 
   const handleNext = () => {
-    if (isLast) {
-      // All elevations complete, move to next step
-      send({ type: 'NEXT' })
-    } else {
+    if (!isLast) {
       const nextElevation = elevations[currentIndex + 1].key
       setCurrentElevation(nextElevation)
     }
@@ -161,10 +158,10 @@ export default function ElevationsStep({ state, send }: ElevationsStepProps) {
           
           <Button
             onClick={handleNext}
-            disabled={!photos[currentElevation]}
+            disabled={!photos[currentElevation] || isLast}
             className="bg-blue-600 hover:bg-blue-700"
           >
-            {isLast ? 'Continue to Roof Edge' : 'Next Elevation'}
+            Next Elevation
             <ArrowRight className="h-4 w-4 ml-2" />
           </Button>
         </div>
@@ -173,7 +170,7 @@ export default function ElevationsStep({ state, send }: ElevationsStepProps) {
 
     {/* Camera Modal */}
     {showCamera && (
-      <Camera
+      <CameraComponent
         onCapture={handlePhotoCapture}
         onClose={() => setShowCamera(false)}
         title={`Capture ${elevationData.name}`}
